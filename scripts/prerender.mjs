@@ -9,7 +9,7 @@
 //  เปลี่ยนโดเมนเว็บ: ตั้งค่า SITE_URL ใน Vercel หรือแก้ค่าเริ่มต้นด้านล่าง
 // ============================================================
 import { build } from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gradeText } from '../src/lib/mediaView.js';
@@ -123,6 +123,20 @@ for (const m of ready) {
     },
   }));
   urls.push(path);
+}
+
+// สื่อ HTML: Vercel (cleanUrls) ย่อ /media/x/index.html เป็น /media/x ทำให้ไฟล์ข้างๆ เช่น
+// audio/a.mp3 ถูกหาที่ /media/audio/ แทน จึงเติม / ท้ายลิงก์กลับก่อนสื่อเริ่มโหลดไฟล์
+const FIX_PATH = `<script>if(!/\\/([^/]+\\.html)?$/.test(location.pathname))history.replaceState(null,'',location.pathname+'/'+location.search+location.hash)</script>`;
+for (const m of MEDIA) {
+  if (m.type !== 'html' || !/^media\/.+\/index\.html$/.test(m.src)) continue;
+  const file = join(DIST, m.src);
+  if (!existsSync(file)) { console.warn(`! ไม่พบไฟล์สื่อ ${m.src} ของ "${m.title}"`); continue; }
+  const html = readFileSync(file, 'utf8');
+  // วางหลัง <head> ถ้าไม่มีก็หลัง <html> หรือ <!doctype>
+  const at = [/<head[^>]*>/i, /<html[^>]*>/i, /<!doctype[^>]*>/i].map((r) => r.exec(html)).find(Boolean);
+  const i = at ? at.index + at[0].length : 0;
+  writeFileSync(file, html.slice(0, i) + FIX_PATH + html.slice(i));
 }
 
 // ลิงก์ผิด: Vercel จะเปิด 404.html ให้เอง แล้ว React แสดงหน้า "ไม่พบหน้านี้" ภาษาไทย
