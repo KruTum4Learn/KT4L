@@ -10,6 +10,7 @@ import { createInterface } from 'node:readline';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { KINDS, STAGES } from '../src/lib/mediaView.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = join(ROOT, 'src/data/media.js');
@@ -50,10 +51,27 @@ for (;;) {
 }
 
 const grade = await ask('ระดับชั้น', 'ป.4');
-const kind = await ask('ประเภทสื่อ เกม / แอนิเมชัน / ใบงาน / อื่นๆ', 'เกม');
+const unit = await ask('หน่วย/เรื่อง เช่น แรงและการเคลื่อนที่', title);
+
+// เลือกได้หลายข้อ เช่น 1,3
+const pickMany = async (label, map, def) => {
+  const keys = Object.keys(map);
+  console.log(`  ${label}: ` + keys.map((k, i) => `${i + 1}) ${map[k].name}`).join('  '));
+  for (;;) {
+    const nums = (await ask(`เลือก${label} (ใส่เลข หลายข้อคั่นด้วย ,)`, def)).split(/[,，\s]+/).filter(Boolean).map(Number);
+    if (nums.length && nums.every((n) => keys[n - 1])) return [...new Set(nums.map((n) => keys[n - 1]))];
+    console.log('  ใส่เลข 1-' + keys.length);
+  }
+};
+const kinds = await pickMany('ประเภทสื่อ', KINDS, '1');
+const stages = await pickMany('ช่วงที่ใช้สอน', STAGES, '2');
 const description = await ask('คำอธิบายสั้นๆ 1 ประโยค', 'สื่อการเรียนรู้เรื่อง' + title);
-const tags = (await ask('แท็ก คั่นด้วยจุลภาค เช่น แรง,ทดลอง', kind))
-  .split(/[,，]/).map((t) => t.trim()).filter(Boolean);
+const splitList = (v) => v.split(/[,，]/).map((t) => t.trim()).filter(Boolean);
+const tags = splitList(await ask('แท็กบนการ์ด คั่นด้วยจุลภาค เช่น 5E,ทดลอง (เว้นว่างได้)'));
+const keywords = splitList(await ask('คำค้นหาในบทเรียน ไทย/อังกฤษ คั่นด้วยจุลภาค เช่น แม่เหล็ก,magnet (เว้นว่างได้)'));
+// วันที่ตามเวลาเครื่อง รูปแบบ ปปปป-ดด-วว
+const d = new Date();
+const addedAt = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 const ready = (await ask('เปิดให้ใช้เลยไหม y = พร้อมใช้, n = ขึ้นว่ากำลังจัดทำ', 'y')).toLowerCase().startsWith('y');
 rl.close();
 
@@ -94,10 +112,14 @@ const entry = `  {
     grade: ${s(grade)},
     type: 'html',
     src: ${s(`media/${id}/index.html`)},
-    kind: ${s(kind)},
+    unit: ${s(unit)},
+    kinds: [${kinds.map(s).join(', ')}],
+    stages: [${stages.map(s).join(', ')}],
+    keywords: [${keywords.map(s).join(', ')}],
+    addedAt: ${s(addedAt)},
     description: ${s(description)},
     tags: [${tags.map(s).join(', ')}],
-    // thumbnail: ${s(`media/${id}/cover.webp`)},   ← ภาพปก 16:9 (แนะนำ 640×360) ใส่แล้วลบ // ออก
+    // thumbnail: ${s(`media/${id}/cover.jpg`)},   ← ภาพปก 16:9 (แนะนำ 1200×675) ใส่แล้วลบ // ออก
     // download: ${s(`media/${id}/worksheet.pdf`)}, ← ไฟล์ให้ดาวน์โหลด ใส่แล้วลบ // ออก
     status: ${ready ? "'ready'" : "'soon'"},
   },

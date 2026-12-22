@@ -79,6 +79,7 @@ img { max-width: 100%; display: block; }
 }
 .footer strong { font-family: var(--font-head); color: var(--ink); }
 .footer.wide { width: min(100% - 2 * var(--s5), 1320px); margin-top: var(--s6); }
+.app-shell[data-page="media"] .topbar-inner { width: min(100% - 2 * var(--s5), 1320px); }
 
 /* ============ ปุ่ม ============ */
 .btn {
@@ -196,16 +197,7 @@ img { max-width: 100%; display: block; }
 }
 .lead { max-width: 34em; color: var(--ink-soft); font-size: var(--fs-lead); }
 
-.hero-stats {
-  margin: var(--s5) 0 0; padding: 0; list-style: none;
-  display: flex; flex-wrap: wrap; gap: var(--s2);
-}
-.hero-stats li {
-  padding: var(--s1) var(--s3);
-  border: 2px dashed var(--line-soft); border-radius: var(--r-pill);
-  color: var(--ink-soft); font-size: var(--fs-cap);
-}
-.hero-stats strong { color: var(--ink); font-family: var(--font-head); font-size: 17px; }
+.hero-actions { margin-top: var(--s5); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); color: var(--ink-soft); font-weight: 500; }
 
 /* โลโก้ใน hero */
 .hero-logo {
@@ -238,7 +230,7 @@ img { max-width: 100%; display: block; }
 .section-head h2 { font-size: var(--fs-h2); }
 
 .page-head { margin-bottom: var(--s5); }
-.page-head h1 { margin: var(--s1) 0 var(--s2); font-size: clamp(30px, 5vw, 40px); }
+.page-head h1 { margin: var(--s2) 0; font-size: clamp(30px, 5vw, 40px); }
 .page-head p { color: var(--ink-soft); }
 
 /* ============ ค้นหา + ตัวกรอง ============ */
@@ -308,6 +300,29 @@ img { max-width: 100%; display: block; }
 .results-count { color: var(--ink-soft); }
 .results-count strong { color: var(--ink); font-family: var(--font-head); font-size: 20px; }
 
+.filters-more { display: grid; gap: var(--s3); }
+.filters-more:empty { display: none; }
+.filters-toggle { display: none; }
+.chip:disabled { border-color: var(--line-soft); color: var(--ink-faint); cursor: not-allowed; }
+.chip:disabled:hover { background: var(--card); }
+
+/* หน้าแรก: ช่องค้นหามีปุ่ม + กล่องเลือกวิชา */
+.search.has-submit input { padding-right: 116px; }
+.search-submit { position: absolute; right: 7px; top: 50%; margin-top: -22px; box-shadow: none; }
+.search-submit:hover, .search-submit:active { box-shadow: none; transform: none; }
+.subject-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--s4); }
+.subject-tile {
+  padding: var(--s4) var(--s5);
+  display: flex; align-items: center; gap: var(--s4);
+  border: var(--border); border-radius: var(--r-lg);
+  background: var(--subj-tint); color: var(--subj-ink);
+  box-shadow: var(--pop);
+  transition: transform var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out);
+}
+.subject-tile:hover { transform: translate(-2px, -2px); box-shadow: var(--pop-lg); }
+.subject-tile > span:nth-child(2) { flex: 1; }
+.subject-tile strong { display: block; font-family: var(--font-head); font-size: var(--fs-h3); line-height: var(--lh-head); }
+
 /* ============ การ์ดสื่อ ============ */
 .card-grid {
   display: grid;
@@ -367,29 +382,6 @@ img { max-width: 100%; display: block; }
 .media-card.is-soon .card-cover { filter: grayscale(1); opacity: 0.6; }
 .soon-note { color: var(--ink-soft); font-weight: 600; }
 
-/* ============ สื่อแนะนำ ============ */
-.featured {
-  padding: var(--s5);
-  display: flex; align-items: center; gap: var(--s5);
-  border: var(--border); border-radius: var(--r-lg);
-  background: var(--subj-tint, var(--primary-tint));
-  box-shadow: var(--pop);
-  transition: transform var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out);
-}
-.featured:hover { transform: translate(-2px, -2px); box-shadow: var(--pop-lg); }
-.featured-icon {
-  width: 72px; height: 72px; flex: none;
-  display: grid; place-items: center;
-  border: var(--border); border-radius: 22px;
-  background: var(--card); color: var(--subj-ink);
-  transform: rotate(-5deg);
-}
-.featured-icon .icon { width: 36px; height: 36px; }
-.featured-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); }
-.featured-copy strong { font-family: var(--font-head); font-size: 24px; line-height: var(--lh-head); }
-.featured-copy > span:last-child { color: var(--ink-soft); }
-.featured .kicker { color: var(--subj-ink); }
-
 /* ============ ว่าง / ไม่พบ ============ */
 .empty-state {
   padding: var(--s7) var(--s5);
@@ -398,7 +390,7 @@ img { max-width: 100%; display: block; }
   border: 2.5px dashed var(--ink); border-radius: var(--r-lg);
   background: var(--card);
 }
-.empty-state h1, .empty-state h3 { font-size: 24px; }
+.empty-state h1, .empty-state h2 { font-size: 24px; }
 .empty-state p { max-width: 30em; color: var(--ink-soft); }
 .empty-icon {
   width: 64px; height: 64px; display: grid; place-items: center;
@@ -467,8 +459,25 @@ button.pill[aria-pressed="true"] { background: var(--paper); }
   border: var(--border-thin); border-radius: var(--r-lg);
   background: var(--sun-tint);
 }
+/* เครื่องหมายถูก/ผิด ใช้คู่กับสีเสมอ */
+.choice .mark { margin-right: 0.35em; font-family: var(--font-body); font-weight: 700; }
+.feedback-bar.is-right { background: var(--success-tint); }
+.feedback-bar.is-right strong { color: var(--success); }
+.feedback-bar.is-wrong strong { color: var(--danger); }
 .game.done { align-items: center; padding: var(--s6) 0; text-align: center; }
 .game.done .big { font-family: var(--font-head); font-size: 64px; font-weight: 700; color: var(--primary-hover); }
+
+/* จอใหญ่และโปรเจกเตอร์: ขยายเกมตามความสูงจอ ให้เด็กหลังห้องอ่านออก */
+@media (min-width: 961px) {
+  .game { --u: 1vh; max-width: clamp(760px, 64vw, 1240px); }
+  .stage:fullscreen .game { --u: 1.25vh; max-width: min(88vw, 1600px); }
+  .pic { width: clamp(160px, 25 * var(--u), 420px); height: clamp(160px, 25 * var(--u), 420px); font-size: clamp(88px, 14 * var(--u), 230px); }
+  .game-q { gap: clamp(24px, 4 * var(--u), 56px); }
+  .game-q h2 { font-size: clamp(38px, 6 * var(--u), 88px); }
+  .choice { min-height: clamp(64px, 9 * var(--u), 140px); font-size: clamp(22px, 3.8 * var(--u), 56px); }
+  .feedback-bar { font-size: clamp(16px, 2.4 * var(--u), 32px); }
+  .game .pill, .game .button { font-size: clamp(16px, 2 * var(--u), 28px); }
+}
 
 /* ปุ่มเดิมที่เกมใช้ (.button) ให้หน้าตาเหมือน .btn */
 .button {
@@ -532,6 +541,9 @@ button.pill[aria-pressed="true"] { background: var(--paper); }
   .filters { padding: var(--s3) 0; gap: var(--s3); grid-template-columns: minmax(0, 1fr); border: 0; background: none; }
   .filter-group { min-width: 0; flex-direction: column; align-items: stretch; gap: var(--s1); }
   .filter-label { width: auto; }
+  .filters-toggle { display: inline-flex; justify-self: start; }
+  .filters-more { display: none; grid-template-columns: minmax(0, 1fr); }
+  .filters-more.is-open { display: grid; }
   .chip-row {
     flex-wrap: nowrap; overflow-x: auto;
     margin: 0 calc(-1 * var(--s4)); padding: 2px var(--s4) 6px;
@@ -542,11 +554,6 @@ button.pill[aria-pressed="true"] { background: var(--paper); }
 
   .card-grid { gap: var(--s4); }
   .card-body { padding: var(--s4); }
-
-  .featured { flex-wrap: wrap; padding: var(--s4); gap: var(--s4); }
-  .featured-icon { width: 56px; height: 56px; }
-  .featured-copy strong { font-size: 20px; }
-  .featured .btn { width: 100%; }
 
   /* หน้าเล่นสื่อ: ให้สื่อกว้างที่สุด */
   .page-content.wide { margin-top: var(--s3); }
@@ -572,6 +579,16 @@ button.pill[aria-pressed="true"] { background: var(--paper); }
   .footer { margin-top: var(--s6); flex-direction: column; }
 }
 
+/* มือถือแนวตั้ง: สื่อ HTML เต็มพื้นที่ที่เหลือพอดี ไม่ให้มีแถบเลื่อนซ้อนสองชั้น */
+@media (max-width: 720px) and (min-height: 560px) {
+  .app-shell[data-page="media"]:has(.stage-html) { height: 100dvh; }
+  .app-shell:has(.stage-html) .footer { display: none; }
+  .app-shell:has(.stage-html) .page-content { min-height: 0; margin-bottom: var(--s3); }
+  .player:has(.stage-html) { height: 100%; display: flex; flex-direction: column; }
+  .stage-html { flex: 1; min-height: 0; }
+  .stage.stage-html iframe { height: 100%; min-height: 0; }
+}
+
 @media (max-width: 360px) {
   .brand-text small { display: none; }
 }
@@ -580,5 +597,5 @@ button.pill[aria-pressed="true"] { background: var(--paper); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-  .btn:hover, .media-card:hover, .featured:hover, .choice:hover { transform: none; }
+  .btn:hover, .media-card:hover, .subject-tile:hover, .choice:hover { transform: none; }
 }

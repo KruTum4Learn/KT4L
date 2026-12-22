@@ -12,6 +12,7 @@ import { build } from 'esbuild';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gradeText } from '../src/lib/mediaView.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.DIST_DIR || join(ROOT, 'dist');
@@ -90,7 +91,7 @@ for (const key of [null, ...subjectKeys]) {
     path,
     title: `${name} · ${SITE_NAME}`,
     description: `รวมสื่อการสอน${key ? 'วิชา' + name : ''}ระดับประถม ${list.length} ชิ้น ใช้ฟรี ค้นหาและกรองตามระดับชั้นได้`,
-    body: `<h1>${esc(name)}</h1><ul>${list.map((m) => `<li><a href="/learn/${m.id}">${esc(m.title)}</a> ${esc(m.grade)}</li>`).join('')}</ul>`,
+    body: `<h1>${esc(name)}</h1><ul>${list.map((m) => `<li><a href="/learn/${m.id}">${esc(m.title)}</a> ${esc(gradeText(m))}</li>`).join('')}</ul>`,
   }));
   urls.push(path);
 }
@@ -99,13 +100,13 @@ for (const key of [null, ...subjectKeys]) {
 for (const m of ready) {
   const subject = SUBJECTS[m.subject]?.name || '';
   const path = '/learn/' + m.id;
-  const title = `${m.title} · ${subject} ${m.grade}`.trim();
+  const title = `${m.title} · ${subject} ${gradeText(m)}`.trim();
   write(path, page({
     path,
     title: `${title} · ${SITE_NAME}`,
     description: m.description,
     image: m.thumbnail ? abs(m.thumbnail) : '',
-    body: `<h1>${esc(m.title)}</h1><p>${esc(subject)} ${esc(m.grade)}</p><p>${esc(m.description)}</p>`,
+    body: `<h1>${esc(m.title)}</h1><p>${esc(subject)} ${esc(gradeText(m))}</p><p>${esc(m.description)}</p>`,
     jsonld: {
       '@context': 'https://schema.org',
       '@type': 'LearningResource',
@@ -113,9 +114,9 @@ for (const m of ready) {
       description: m.description,
       url: SITE + path,
       inLanguage: 'th',
-      educationalLevel: m.grade || undefined,
+      educationalLevel: gradeText(m) || undefined,
       about: subject || undefined,
-      keywords: (m.tags || []).join(', ') || undefined,
+      keywords: [...(m.tags || []), ...(m.keywords || [])].join(', ') || undefined,
       isAccessibleForFree: true,
       image: m.thumbnail ? abs(m.thumbnail) : undefined,
       provider: { '@type': 'Person', name: 'ครูตั้ม (KruTumForLearn)' },
@@ -123,6 +124,14 @@ for (const m of ready) {
   }));
   urls.push(path);
 }
+
+// ลิงก์ผิด: Vercel จะเปิด 404.html ให้เอง แล้ว React แสดงหน้า "ไม่พบหน้านี้" ภาษาไทย
+write('/404', page({
+  path: '/404',
+  title: `ไม่พบหน้านี้ · ${SITE_NAME}`,
+  description: 'ลิงก์อาจพิมพ์ผิด หรือหน้านี้ถูกย้ายไปแล้ว',
+  body: '<h1>ไม่พบหน้านี้</h1><p><a href="/library">ไปที่คลังสื่อ</a></p>',
+}).replace(/\s*<link rel="canonical"[^>]*>/, '\n    <meta name="robots" content="noindex" />'));
 
 writeFileSync(join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +

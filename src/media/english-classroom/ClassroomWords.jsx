@@ -74,7 +74,7 @@ export default function ClassroomWords() {
         <button className="pill" onClick={toggleMute} aria-pressed={muted}>{muted ? '🔇 ปิดเสียง' : '🔊 เสียง'}</button>
       </div>
       <div className="game-q">
-        <div className="pic" aria-label={q.th}>{q.pic}</div>
+        <div className="pic" role="img" aria-label={q.th}>{q.pic}</div>
         <div>
           <h2>What is this?</h2>
           <button className="button button-secondary" onClick={() => say(q.word)}>🔊 ฟังเสียง</button>
@@ -84,16 +84,26 @@ export default function ClassroomWords() {
         {q.choices.map((w) => {
           const state = !picked ? '' : w === q.word ? ' right' : w === picked ? ' wrong' : '';
           return (
-            <button key={w} className={'choice' + state} onClick={() => choose(w)}>{w}</button>
+            <button key={w} className={'choice' + state} onClick={() => choose(w)}>
+              {/* บอกผลด้วยเครื่องหมาย ไม่ใช้สีอย่างเดียว */}
+              {state === ' right' && <span className="mark" role="img" aria-label="คำตอบที่ถูก">✓</span>}
+              {state === ' wrong' && <span className="mark" role="img" aria-label="ยังไม่ถูก">✗</span>}
+              {w}
+            </button>
           );
         })}
       </div>
-      {picked && (
-        <div className="feedback-bar">
-          <span><b>{q.word}</b> แปลว่า {q.th}</span>
-          <button className="button button-primary" onClick={next}>Next ▶</button>
-        </div>
-      )}
+      <div role="status">
+        {picked && (
+          <div className={'feedback-bar ' + (picked === q.word ? 'is-right' : 'is-wrong')}>
+            <span>
+              <strong>{picked === q.word ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก'}</strong>{' '}
+              <b>{q.word}</b> แปลว่า {q.th}
+            </span>
+            <button className="button button-primary" onClick={next}>Next ▶</button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

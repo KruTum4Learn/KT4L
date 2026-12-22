@@ -10,7 +10,7 @@ import { useRoute, to } from './lib/router.js';
 const SITE = 'ห้องเรียนครูตั้ม · KT4L';
 
 export default function App() {
-  const { section, param } = useRoute();
+  const { section, param, query } = useRoute();
   const item = section === 'media' ? MEDIA.find((m) => m.id === param) : null;
 
   // ชื่อแท็บเบราว์เซอร์ตามหน้า
@@ -22,7 +22,7 @@ export default function App() {
   }, [section, param, item]);
 
   let page;
-  if (section === 'library') page = <LibraryPage subject={param} />;
+  if (section === 'library') page = <LibraryPage subject={param} query={query} />;
   else if (section === 'media') page = <PlayerPage item={item} />;
   else if (section === 'notfound') page = (
     <div className="empty-state">

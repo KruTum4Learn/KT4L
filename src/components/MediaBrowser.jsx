@@ -1,57 +1,82 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { MEDIA, SUBJECTS } from '../data/media.js';
 import MediaCard from './MediaCard.jsx';
 import Icon from './Icon.jsx';
-import { to, navigate } from '../lib/router.js';
-import { SUBJECT_ICON, KIND_ICON, kindOf, matchesQuery, uniqueSorted } from '../lib/mediaView.js';
+import { to, navigate, setQuery } from '../lib/router.js';
+import {
+  KINDS, STAGES, SUBJECT_ICON, gradesOf, kindsOf, stagesOf, matchesQuery, uniqueSorted,
+} from '../lib/mediaView.js';
 
-// ช่องค้นหา + ตัวกรอง (วิชา / ระดับชั้น / ประเภทสื่อ) + ผลลัพธ์
-// subject มาจากลิงก์ (/library/<วิชา>) เมื่อใช้ในหน้าคลังสื่อ
-// ส่วนหน้าแรกจะกรองวิชาในหน้าเดียวกันโดยไม่เปลี่ยนลิงก์
-export default function MediaBrowser({ routeSubject, linkSubjects = false, searchLabel = 'ค้นหาสื่อ' }) {
-  const ready = MEDIA.filter((m) => m.status === 'ready');
-  const [q, setQ] = useState('');
-  const [localSubject, setLocalSubject] = useState('');
-  const [grade, setGrade] = useState('');
-  const [kind, setKind] = useState('');
-  const subject = linkSubjects ? routeSubject || '' : localSubject;
+const READY = MEDIA.filter((m) => m.status === 'ready');
+
+// ตัวกรองแต่ละแถว: key = ชื่อในลิงก์, of = ค่าของสื่อชิ้นนั้น (มีได้หลายค่า)
+const FACETS = [
+  { key: 'grade', label: 'ระดับชั้น', all: 'ทุกชั้น', of: gradesOf },
+  { key: 'unit', label: 'หน่วย/เรื่อง', all: 'ทุกเรื่อง', of: (m) => (m.unit ? [m.unit] : []), needSubject: true },
+  { key: 'kind', label: 'ประเภทสื่อ', all: 'ทุกประเภท', of: kindsOf, names: KINDS },
+  { key: 'stage', label: 'ใช้ตอนไหน', all: 'ทุกช่วง', of: stagesOf, names: STAGES },
+];
+
+// ช่องค้นหา + ตัวกรอง + ผลลัพธ์ ของหน้าคลังสื่อ
+// ค่าทั้งหมดอยู่ในลิงก์ เช่น /library/science?kind=lab ส่งต่อหรือกดย้อนกลับแล้วยังอยู่ครบ
+export default function MediaBrowser({ subject = '', query }) {
+  const urlQ = query.get('q') || '';
+  const [q, setQ] = useState(urlQ);
+  const [open, setOpen] = useState(false);
   const searchId = useId();
+  const filtersId = useId();
 
-  const subjects = Object.entries(SUBJECTS).filter(([k]) => ready.some((m) => m.subject === k));
-  const grades = uniqueSorted(ready.map((m) => m.grade));
-  const kinds = uniqueSorted(ready.map(kindOf));
+  // ลิงก์เปลี่ยน (เช่น กดย้อนกลับ) → อัปเดตช่องค้นหา / พิมพ์เสร็จ → อัปเดตลิงก์
+  useEffect(() => setQ(urlQ), [urlQ]);
+  useEffect(() => {
+    if (q === urlQ) return undefined;
+    const t = setTimeout(() => setQuery({ q }), 300);
+    return () => clearTimeout(t);
+  }, [q, urlQ]);
 
-  const list = useMemo(
-    () =>
-      ready.filter(
-        (m) =>
-          (!subject || m.subject === subject) &&
-          (!grade || m.grade === grade) &&
-          (!kind || kindOf(m) === kind) &&
-          matchesQuery(m, SUBJECTS[m.subject]?.name, q.trim()),
-      ),
-    [subject, grade, kind, q],
-  );
+  const value = (f) => query.get(f.key) || '';
+  // เช็กว่าสื่อผ่านตัวกรองไหม โดยข้ามแถวที่ระบุ (ใช้นับจำนวนของแต่ละปุ่ม)
+  const passes = (m, skip) =>
+    FACETS.every((f) => f.key === skip || !value(f) || f.of(m).includes(value(f))) &&
+    matchesQuery(m, SUBJECTS[m.subject]?.name, q);
 
-  const filtered = q || grade || kind || subject;
+  const inSubject = READY.filter((m) => !subject || m.subject === subject);
+  const results = inSubject.filter((m) => passes(m));
+  const subjects = Object.entries(SUBJECTS).filter(([k]) => READY.some((m) => m.subject === k));
+
+  const facets = FACETS.map((f) => {
+    const found = uniqueSorted(inSubject.flatMap(f.of));
+    const options = f.names ? Object.keys(f.names).filter((k) => found.includes(k)) : found;
+    return { ...f, options };
+  // แถวที่มีตัวเลือกเดียวไม่ช่วยกรอง จึงซ่อนไว้ก่อน (ยกเว้นกำลังเลือกอยู่)
+  }).filter((f) => value(f) || (f.options.length > 1 && (!f.needSubject || subject)));
+
+  const active = FACETS.filter((f) => value(f)).length;
   const clearAll = () => {
-    setQ(''); setGrade(''); setKind(''); setLocalSubject('');
-    if (linkSubjects && routeSubject) navigate(to.library());
+    setQ('');
+    navigate(to.library());
   };
 
-  const countIn = (fn) => ready.filter(fn).length;
+  // เปลี่ยนวิชาแล้วเก็บตัวกรองอื่นไว้ ยกเว้นหน่วย เพราะแต่ละวิชาไม่เหมือนกัน
+  const subjectHref = (key) => {
+    const next = new URLSearchParams(query);
+    next.delete('unit');
+    if (q) next.set('q', q); else next.delete('q');
+    const s = next.toString();
+    return to.library(key) + (s ? '?' + s : '');
+  };
 
   return (
     <div className="browser">
       <form className="search" role="search" onSubmit={(e) => e.preventDefault()}>
-        <label className="sr-only" htmlFor={searchId}>{searchLabel}</label>
+        <label className="sr-only" htmlFor={searchId}>ค้นหาในคลังสื่อ</label>
         <Icon name="search" className="search-icon" />
         <input
           id={searchId}
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="ค้นหา เช่น แสง, คำศัพท์"
+          placeholder="ค้นหา เช่น แสง, clock, นาฬิกา"
           autoComplete="off"
           enterKeyHint="search"
         />
@@ -64,68 +89,64 @@ export default function MediaBrowser({ routeSubject, linkSubjects = false, searc
 
       <div className="filters">
         <FilterGroup label="วิชา">
-          {linkSubjects ? (
-            <>
-              <a className="chip" aria-current={!subject ? 'true' : undefined} href={to.library()}>ทั้งหมด</a>
-              {subjects.map(([k, s]) => (
-                <a key={k} className={`chip subj-${s.color}`} aria-current={subject === k ? 'true' : undefined} href={to.library(k)}>
-                  <Icon name={SUBJECT_ICON[k]} /> {s.name}
-                </a>
-              ))}
-            </>
-          ) : (
-            <>
-              <Chip on={!subject} onClick={() => setLocalSubject('')}>ทั้งหมด</Chip>
-              {subjects.map(([k, s]) => (
-                <Chip key={k} className={`subj-${s.color}`} on={subject === k} onClick={() => setLocalSubject(k)}>
-                  <Icon name={SUBJECT_ICON[k]} /> {s.name}
-                  <span className="chip-count">{countIn((m) => m.subject === k)}</span>
-                </Chip>
-              ))}
-            </>
-          )}
+          <a className="chip" aria-current={!subject ? 'true' : undefined} href={subjectHref()}>ทั้งหมด</a>
+          {subjects.map(([k, s]) => (
+            <a key={k} className={`chip subj-${s.color}`} aria-current={subject === k ? 'true' : undefined} href={subjectHref(k)}>
+              <Icon name={SUBJECT_ICON[k]} /> {s.name}
+            </a>
+          ))}
         </FilterGroup>
 
-        {grades.length > 0 && (
-          <FilterGroup label="ระดับชั้น">
-            <Chip on={!grade} onClick={() => setGrade('')}>ทุกชั้น</Chip>
-            {grades.map((g) => (
-              <Chip key={g} on={grade === g} onClick={() => setGrade(g)}>{g}</Chip>
-            ))}
-          </FilterGroup>
+        {facets.length > 0 && (
+          <button
+            type="button"
+            className="btn btn-secondary filters-toggle"
+            aria-expanded={open}
+            aria-controls={filtersId}
+            onClick={() => setOpen(!open)}
+          >
+            <Icon name="sliders" /> {open ? 'ซ่อนตัวกรอง' : 'ตัวกรองเพิ่มเติม'}{active > 0 && ` (${active})`}
+          </button>
         )}
 
-        {kinds.length > 0 && (
-          <FilterGroup label="ประเภทสื่อ">
-            <Chip on={!kind} onClick={() => setKind('')}>ทุกประเภท</Chip>
-            {kinds.map((k) => (
-              <Chip key={k} on={kind === k} onClick={() => setKind(k)}>
-                <Icon name={KIND_ICON[k] || 'book'} /> {k}
-              </Chip>
-            ))}
-          </FilterGroup>
-        )}
+        <div id={filtersId} className={'filters-more' + (open ? ' is-open' : '')}>
+          {facets.map((f) => (
+            <FilterGroup key={f.key} label={f.label}>
+              <Chip on={!value(f)} onClick={() => setQuery({ [f.key]: '' })}>{f.all}</Chip>
+              {[...new Set([...f.options, value(f)])].filter(Boolean).map((o) => {
+                const n = inSubject.filter((m) => f.of(m).includes(o) && passes(m, f.key)).length;
+                const on = value(f) === o;
+                return (
+                  <Chip key={o} on={on} disabled={!n && !on} onClick={() => setQuery({ [f.key]: on ? '' : o })}>
+                    {f.names?.[o]?.icon && <Icon name={f.names[o].icon} />} {f.names?.[o]?.name || o}
+                    <span className="chip-count">{n}</span>
+                  </Chip>
+                );
+              })}
+            </FilterGroup>
+          ))}
+        </div>
       </div>
 
       <div className="results-bar">
         <p className="results-count" aria-live="polite">
-          พบสื่อ <strong>{list.length}</strong> ชิ้น
+          พบสื่อ <strong>{results.length}</strong> ชิ้น
         </p>
-        {filtered && (
+        {(q || active > 0 || subject) && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={clearAll}>
             <Icon name="x" /> ล้างตัวกรอง
           </button>
         )}
       </div>
 
-      {list.length ? (
+      {results.length ? (
         <div className="card-grid">
-          {list.map((m) => <MediaCard key={m.id} item={m} />)}
+          {results.map((m) => <MediaCard key={m.id} item={m} level={2} />)}
         </div>
       ) : (
         <div className="empty-state">
           <span className="empty-icon"><Icon name="search" /></span>
-          <h3>ยังไม่พบสื่อที่ตรงกัน</h3>
+          <h2>ยังไม่พบสื่อที่ตรงกัน</h2>
           <p>ลองใช้คำค้นหาอื่น หรือล้างตัวกรองเพื่อดูสื่อทั้งหมด</p>
           <button type="button" className="btn btn-primary" onClick={clearAll}>ดูสื่อทั้งหมด</button>
         </div>
@@ -143,9 +164,9 @@ function FilterGroup({ label, children }) {
   );
 }
 
-function Chip({ on, onClick, className = '', children }) {
+function Chip({ on, onClick, disabled, children }) {
   return (
-    <button type="button" className={'chip ' + className} aria-pressed={on} onClick={onClick}>
+    <button type="button" className="chip" aria-pressed={on} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   );

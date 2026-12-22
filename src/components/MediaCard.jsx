@@ -1,7 +1,7 @@
 import { SUBJECTS } from '../data/media.js';
 import Icon from './Icon.jsx';
 import { to, asset } from '../lib/router.js';
-import { SUBJECT_ICON, KIND_ICON, kindOf } from '../lib/mediaView.js';
+import { SUBJECT_ICON, KINDS, kindsOf, gradesOf, visibleTags } from '../lib/mediaView.js';
 
 function Cover({ item, subj }) {
   if (item.thumbnail) {
@@ -18,10 +18,11 @@ function Cover({ item, subj }) {
   );
 }
 
-export default function MediaCard({ item }) {
+export default function MediaCard({ item, level = 3 }) {
+  const Title = 'h' + level; // ระดับหัวข้อตามหน้าที่ใช้ ให้โปรแกรมอ่านหน้าจอไล่ลำดับถูก
   const subj = SUBJECTS[item.subject] || SUBJECTS.other;
   const ready = item.status === 'ready';
-  const kind = kindOf(item);
+  const tags = visibleTags(item);
   const href = to.learn(item.id);
 
   return (
@@ -34,21 +35,23 @@ export default function MediaCard({ item }) {
 
       <div className="card-body">
         <div className="card-meta">
-          {item.grade && <span className="badge badge-grade">{item.grade}</span>}
+          {gradesOf(item).map((g) => <span key={g} className="badge badge-grade">{g}</span>)}
           <span className="badge badge-subject">{subj.name}</span>
-          <span className="badge badge-kind">
-            <Icon name={KIND_ICON[kind] || 'book'} /> {kind}
-          </span>
+          {kindsOf(item).map((k) => (
+            <span key={k} className="badge badge-kind">
+              <Icon name={KINDS[k].icon} /> {KINDS[k].name}
+            </span>
+          ))}
         </div>
 
-        <h3 className="card-title">
+        <Title className="card-title">
           {ready ? <a href={href}>{item.title}</a> : item.title}
-        </h3>
+        </Title>
         <p className="card-desc">{item.description}</p>
 
-        {item.tags.length > 0 && (
+        {tags.length > 0 && (
           <ul className="card-tags" aria-label="แท็ก">
-            {item.tags.map((t) => <li key={t}>#{t}</li>)}
+            {tags.map((t) => <li key={t}>#{t}</li>)}
           </ul>
         )}
 

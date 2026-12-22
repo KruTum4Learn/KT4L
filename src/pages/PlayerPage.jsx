@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { SUBJECTS } from '../data/media.js';
 import Icon from '../components/Icon.jsx';
-import { to, asset } from '../lib/router.js';
+import { gradeText } from '../lib/mediaView.js';
+import { to, asset, backToLibrary } from '../lib/router.js';
 
 export default function PlayerPage({ item }) {
   const box = useRef(null);
@@ -24,11 +25,11 @@ export default function PlayerPage({ item }) {
   return (
     <section className="player" aria-labelledby="player-title">
       <div className="player-head">
-        <a className="btn btn-secondary btn-back" href={to.library(item.subject)}>
+        <a className="btn btn-secondary btn-back" href={backToLibrary(item.subject)}>
           <Icon name="arrow-left" /> <span>กลับ</span>
         </a>
         <div className="player-title">
-          <span className={`badge badge-subject subj-${subj.color}`}>{subj.name} · {item.grade}</span>
+          <span className={`badge badge-subject subj-${subj.color}`}>{subj.name} · {gradeText(item)}</span>
           <h1 id="player-title">{item.title}</h1>
         </div>
         <div className="player-actions">
@@ -49,7 +50,7 @@ export default function PlayerPage({ item }) {
           )}
         </div>
       </div>
-      <div className="stage" ref={box}>
+      <div className={'stage stage-' + item.type} ref={box}>
         {item.type === 'html'
           ? <iframe src={asset(item.src)} title={item.title} allow="autoplay; fullscreen" />
           : <div className="react-stage"><Comp /></div>}

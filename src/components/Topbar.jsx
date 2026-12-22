@@ -1,16 +1,24 @@
 import Icon from './Icon.jsx';
+import { MEDIA, SUBJECTS } from '../data/media.js';
+import { SUBJECT_ICON } from '../lib/mediaView.js';
 import { to } from '../lib/router.js';
+
+// วิชาที่มีสื่อแล้วขึ้นเมนูให้เอง แต่ถ้าเกิน 2 วิชาจะซ่อน (แถบล่างบนมือถือไม่พอ)
+// แล้วเลือกวิชาจากหน้าแรกหรือหน้าคลังสื่อแทน
+const active = Object.keys(SUBJECTS).filter((k) => MEDIA.some((m) => m.subject === k && m.status === 'ready'));
+const subjectLinks = active.length > 2 ? [] : active.map((k) => ({
+  id: k, href: to.library(k), label: SUBJECTS[k].name, icon: SUBJECT_ICON[k],
+}));
 
 const LINKS = [
   { id: 'home', href: to.home(), label: 'หน้าหลัก', icon: 'home' },
   { id: 'library', href: to.library(), label: 'คลังสื่อ', icon: 'grid' },
-  { id: 'science', href: to.library('science'), label: 'วิทยาศาสตร์', icon: 'flask' },
-  { id: 'english', href: to.library('english'), label: 'ภาษาอังกฤษ', icon: 'languages' },
+  ...subjectLinks,
 ];
 
 export default function Topbar({ section, param }) {
   let current = section || 'home';
-  if (section === 'library' && (param === 'science' || param === 'english')) current = param;
+  if (section === 'library' && subjectLinks.some((l) => l.id === param)) current = param;
   if (section === 'media') current = 'library';
 
   const links = (cls) =>
